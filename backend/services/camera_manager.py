@@ -61,6 +61,13 @@ class CameraManager:
     def get_active(self):
         return self.by_id.get(self.active_id)
 
+    def reload(self):
+        """Muat ulang daftar kamera dari file tanpa restart."""
+        self._load_cameras()
+        if self.active_id not in self.by_id:
+            self.start_default()
+        return len(self.cameras)
+
     # ---------- kontrol ----------
     def start_default(self):
         if not self.cameras:

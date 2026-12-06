@@ -95,6 +95,15 @@ cd backend
 D:\conda_envs\flood\python.exe scripts\build_cameras.py
 ```
 
+**Area UNMUL**: grup khusus berisi kamera di sekitar Gunung Kelua / jalur menuju UNMUL
+(M. Yamin, Mugirejo, Pramuka, Sempaja, Bung Tomo, Lembuswana, dll). Tambah/perbarui:
+
+```powershell
+D:\conda_envs\flood\python.exe scripts\add_unmul.py
+# lalu muat ulang tanpa restart:
+curl -X POST http://localhost:8000/api/reload
+```
+
 ## Status
 
 | Level | Status |

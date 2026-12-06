@@ -1,5 +1,155 @@
 [
   {
+    "id": "simpang-jalan-anggur-1pvndn2",
+    "name": "Simpang Jalan Anggur",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0TMwMDAEIV0QQ9fQwMhA18LAwEDXxCI10cw40dDCwDhJLzkx18BASKB5YuvzUH0f8W2tMlv91h71AAA/output.m3u8"
+  },
+  {
+    "id": "simpang-kebun-agung-rzfs8a",
+    "name": "Simpang Kebun Agung",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0TMwMDAEIV0QQ9fQwMhA18LAwEDXxCI10cw40dDCwDhNLzkx18BASKB5YuvzUH0f8W2tMlv91h71AAA/output.m3u8"
+  },
+  {
+    "id": "jalan-pramuka-1pjit8h",
+    "name": "Jalan Pramuka",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0UtLS0tJMzBN0TUzNk3WTUuzTNK1SE1L0jVNSUszMTdLSzMwMNVLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
+  },
+  {
+    "id": "simpang-sempaja-arah-aws-1tikrux",
+    "name": "Simpang Sempaja Arah Aws",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0UtLS0tJMzEz07VIM0_TTUtLttQ1SEwzARFplomGaWlJBsl6yYm5BgZCAsLpXeUZxQ7ebeYOKsLLnsUBAA/output.m3u8"
+  },
+  {
+    "id": "play-ground-tanah-merah-13vn2ge",
+    "name": "Play Ground Tanah Merah",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0UtLS0tJMzFO0k1NsTDSTUtLStM1ME9L1E21SEszSzQ3SzM3NtVLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
+  },
+  {
+    "id": "play-ground-griya-mukti-1g8iz4y",
+    "name": "Play Ground Griya Mukti",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0UtLS0tJMzYx1zUwSTHVTUuzMNQ1TEoz1TU1SEszNUlJSjNJTNZLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
+  },
+  {
+    "id": "play-ground-perum-korpri-115z0wb",
+    "name": "Play Ground Perum Korpri",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0UtLS0tJS0w2002xTEzVTUuzsNRNS05L1jVOTUszMjG3SEsyT9ZLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
+  },
+  {
+    "id": "play-ground-sindang-sari-yuuvb1",
+    "name": "Play Ground Sindang Sari",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0UtLS0tJSzMx1U0zMErUTUuzSNM1MEkz0zU3SkszSrMwSDNIMtdLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
+  },
+  {
+    "id": "simpang-sempaja-arah-wahid-hasyim-17tx55u",
+    "name": "Simpang Sempaja Arah Wahid Hasyim",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0UtLS0tJSzNM1jVNsjDUTUtLNdQ1Sksz0TW0TEtLMjRITEtJNNRLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
+  },
+  {
+    "id": "simpang-m-yamin-arah-unmul-1yjzngu",
+    "name": "Simpang M. Yamin Arah Unmul",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0UtLS0tJSzZL07VMMkzVTUuzMNJNMk8z1E1MTEtLSTVLSjNKTdFLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
+  },
+  {
+    "id": "simpang-bantuas-oo0iga",
+    "name": "Simpang Bantuas",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DMwMLSwMDVJNDA1TtNLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
+  },
+  {
+    "id": "simpang-ring-road-arah-bengkuring-nv9usl",
+    "name": "Simpang Ring Road Arah Bengkuring",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DMwMLSwMDVJNDBJMtFLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
+  },
+  {
+    "id": "simpang-3-rawa-makmur-adi-sucipto-1bnqack",
+    "name": "Simpang 3 Rawa Makmur - Adi Sucipto",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DMwMLSwMDVJNDBJTdZLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
+  },
+  {
+    "id": "simpang-mt-haryono-m-said-1a8pu02",
+    "name": "Simpang MT Haryono - M Said",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DMwMLSwMDVJNDBMStNLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
+  },
+  {
+    "id": "jalan-pramuka-analytic-1358uhl",
+    "name": "Jalan Pramuka Analytic",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DMwMLSwMDVKM0g2S9FLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
+  },
+  {
+    "id": "simpang-makaham-arah-bung-tomo-1t1s4lt",
+    "name": "Simpang Makaham Arah Bung Tomo",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DMwMLSwMDW2SDFONtFLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
+  },
+  {
+    "id": "simpang-lembuswana-tenggarong-1wb2d",
+    "name": "Simpang Lembuswana-Tenggarong",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DMwMLSwMDW2SEwzstBLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
+  },
+  {
+    "id": "simpang-mugirejo-1t0xoov",
+    "name": "Simpang Mugirejo",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DNLNkw2NzQ3NDEyNNJLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
+  },
+  {
+    "id": "simpang-air-putih-arah-antasari-f5x49x",
+    "name": "Simpang Air Putih Arah Antasari",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DNLNkw2NzQ3NDFMM9NLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
+  },
+  {
+    "id": "simpang-lembuswana-m-yamin-1tqitlr",
+    "name": "Simpang Lembuswana - M Yamin",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DNOTjU2S0oxM05LNtFLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
+  },
+  {
+    "id": "simpang-gunung-lingai-1bo95br",
+    "name": "Simpang Gunung Lingai",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DNOTjU2S0oxM06zMNVLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
+  },
+  {
+    "id": "simpang-sempaja-arah-pm-noor-1nd5jlo",
+    "name": "Simpang Sempaja Arah PM Noor",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1Es2Mbc0MDVMNTI1N9FLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
+  },
+  {
+    "id": "simpang-air-putih-ez24xe",
+    "name": "Simpang Air Putih",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1Es2Mbc0MDWwSEk2MtNLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
+  },
+  {
+    "id": "simpang-lembuswana-r18bvs",
+    "name": "Simpang Lembuswana",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1Es2Mbc0MDWwSEk2stBLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
+  },
+  {
+    "id": "simpang-pramuka-perjuangan-1zns4",
+    "name": "Simpang Pramuka - Perjuangan",
+    "category": "Area UNMUL",
+    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1EtLNk0zsUwzNEmyNNRLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
+  },
+  {
     "id": "jalan-cipto-mangun-kusumo-arah-jembatan-mahakam-a2drtx",
     "name": "Jalan Cipto Mangun Kusumo Arah Jembatan Mahakam",
     "category": "Jembatan",
@@ -156,12 +306,6 @@
     "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DMwMLSwMDVJNDA0NNZLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
   },
   {
-    "id": "simpang-3-rawa-makmur-adi-sucipto-1bnqack",
-    "name": "Simpang 3 Rawa Makmur - Adi Sucipto",
-    "category": "Simpang",
-    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DMwMLSwMDVJNDBJTdZLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
-  },
-  {
     "id": "simpang-3-remaja-1qbotrt",
     "name": "Simpang 3 Remaja",
     "category": "Simpang",
@@ -210,18 +354,6 @@
     "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0UtLS0tJMzc30TUwMjXUTUszT9U1ME4z0U1NTUtLNDJOTDM3NNRLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
   },
   {
-    "id": "simpang-air-putih-ez24xe",
-    "name": "Simpang Air Putih",
-    "category": "Simpang",
-    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1Es2Mbc0MDWwSEk2MtNLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
-  },
-  {
-    "id": "simpang-air-putih-arah-antasari-f5x49x",
-    "name": "Simpang Air Putih Arah Antasari",
-    "category": "Simpang",
-    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DNLNkw2NzQ3NDFMM9NLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
-  },
-  {
     "id": "simpang-alaya-dc9yre",
     "name": "Simpang Alaya",
     "category": "Simpang",
@@ -268,12 +400,6 @@
     "name": "Simpang Bank KALTIMTARA",
     "category": "Simpang",
     "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0TMwMDAEIV0QQ9fQwMhA18LAwEDXxCI10cw4KdEi1dxMLzkx18BASKB5YuvzUH0f8W2tMlv91h71AAA/output.m3u8"
-  },
-  {
-    "id": "simpang-bantuas-oo0iga",
-    "name": "Simpang Bantuas",
-    "category": "Simpang",
-    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DMwMLSwMDVJNDA1TtNLTsw1MBASEE7vKs8odvBuM3dQEV72LA4A/output.m3u8"
   },
   {
     "id": "simpang-brigjend-katamso-1-ddkqh4",
@@ -346,17 +472,5 @@
     "name": "Simpang Gn. Kapur",
     "category": "Simpang",
     "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1Es2Mbc0MDVMNTK1SNFLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
-  },
-  {
-    "id": "simpang-gunung-lingai-1bo95br",
-    "name": "Simpang Gunung Lingai",
-    "category": "Simpang",
-    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/4xIx1DNOTjU2S0oxM06zMNVLTsw1MBASaJ7Y-jxU30d8W6vMVr-1Rz0A/output.m3u8"
-  },
-  {
-    "id": "simpang-jalan-anggur-1pvndn2",
-    "name": "Simpang Jalan Anggur",
-    "category": "Simpang",
-    "stream_url": "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0TMwMDAEIV0QQ9fQwMhA18LAwEDXxCI10cw40dDCwDhJLzkx18BASKB5YuvzUH0f8W2tMlv91h71AAA/output.m3u8"
   }
 ]

@@ -18,6 +18,11 @@ def active_camera():
     return manager.get_active() or {}
 
 
+@router.post("/reload")
+def reload_cameras():
+    return {"ok": True, "count": manager.reload()}
+
+
 @router.post("/select")
 def select_camera(camera_id: str = Query(...)):
     ok = manager.select(camera_id)
