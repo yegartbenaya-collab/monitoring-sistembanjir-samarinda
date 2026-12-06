@@ -54,8 +54,9 @@ function Ensure-Backend {
 }
 
 function Ensure-Frontend($backendUrl) {
-    $env:NEXT_PUBLIC_API_URL = $backendUrl
-    $env:NEXT_PUBLIC_WS_URL  = ($backendUrl -replace '^https?://', '')
+    $env:BACKEND_URL = $backendUrl
+    $env:NEXT_PUBLIC_API_URL = ""
+    $env:NEXT_PUBLIC_WS_URL  = ""
     # Selalu (re)start frontend agar env menunjuk ke URL backend terbaru
     Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
         Where-Object { $_.CommandLine -like "*next*" } |
