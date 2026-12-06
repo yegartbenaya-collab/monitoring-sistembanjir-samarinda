@@ -12,6 +12,7 @@ export interface CameraInfo {
   id: string;
   name: string;
   category: string;
+  stream_url?: string;
 }
 
 export interface LiveStatus {
@@ -21,6 +22,9 @@ export interface LiveStatus {
   flood_level?: number;
   status?: string;
   confidence?: number;
+  frame_w?: number;
+  frame_h?: number;
+  water_polygons?: number[][][];
   objects?: Array<{
     label: string;
     confidence: number;

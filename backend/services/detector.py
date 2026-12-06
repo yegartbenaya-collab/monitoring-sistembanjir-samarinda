@@ -29,6 +29,56 @@ class FloodDetector:
         self.water_classes = ["water", "puddle", "flood", "rain"]
         self.object_classes = ["car", "person", "truck", "bus", "bicycle", "motorcycle", "boat"]
 
+    def estimate_water_mask(self, frame: np.ndarray):
+        """Deteksi area air di ROI bawah. Return (level%, list_poligon).
+        Poligon: [[ [x,y], ... ], ...] dalam koordinat frame."""
+        h, w = frame.shape[:2]
+        roi_y = int(h * 0.45)
+        roi = frame[roi_y:h, :]
+        if roi.size == 0:
+            return 0.0, []
+
+        hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+        gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+
+        # air kelabu/gelap
+        m1 = cv2.inRange(hsv, (0, 0, 20), (180, 90, 200))
+        # air keruh/coklat
+        m2 = cv2.inRange(hsv, (8, 60, 20), (45, 255, 180))
+        color = cv2.bitwise_or(m1, m2)
+
+        # permukaan air cenderung halus (edge rendah)
+        lap = cv2.Laplacian(gray, cv2.CV_64F)
+        smooth = (np.abs(lap) < 14).astype(np.uint8) * 255
+
+        mask = cv2.bitwise_and(color, smooth)
+
+        k = max(3, (w // 120) | 1)
+        kernel = np.ones((k, k), np.uint8)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+
+        contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        roi_area = roi.shape[0] * roi.shape[1]
+        min_area = max(200, roi_area * 0.015)
+
+        water_px = 0
+        polys = []
+        for cnt in contours:
+            a = cv2.contourArea(cnt)
+            if a < min_area:
+                continue
+            water_px += a
+            peri = cv2.arcLength(cnt, True)
+            ap = cv2.approxPolyDP(cnt, 0.012 * peri, True)
+            if len(ap) < 3:
+                continue
+            poly = [[int(p[0][0]), int(p[0][1] + roi_y)] for p in ap]
+            polys.append(poly)
+
+        level = min(100.0, max(0.0, (water_px / roi_area) * 100)) if roi_area > 0 else 0.0
+        return level, polys
+
     def detect_flood_fast(self, frame: np.ndarray) -> Tuple[float, List[Dict], float]:
         """Deteksi cepat pakai OpenCV (untuk streaming halus)."""
         level, regions = self._estimate_water_cv(frame)

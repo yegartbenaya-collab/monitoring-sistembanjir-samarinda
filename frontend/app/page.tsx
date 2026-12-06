@@ -9,7 +9,6 @@ import { HistoryTable } from "@/components/HistoryTable";
 import { floodAPI, LiveStatus, Detection, CameraInfo } from "@/lib/api";
 
 export default function Dashboard() {
-  const [backendUrl, setBackendUrl] = useState("");
   const [cameras, setCameras] = useState<CameraInfo[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [payload, setPayload] = useState<LiveStatus | null>(null);
@@ -17,16 +16,13 @@ export default function Dashboard() {
   const [booting, setBooting] = useState(true);
   const selectedRef = useRef("");
 
-  const cameraName =
-    cameras.find((c) => c.id === selectedId)?.name ||
-    payload?.camera_name ||
-    "Memuat...";
+  const selectedCam = cameras.find((c) => c.id === selectedId);
+  const cameraName = selectedCam?.name || payload?.camera_name || "Memuat...";
+  const streamUrl = selectedCam?.stream_url || null;
 
-  // Init: config + daftar kamera
+  // Init daftar kamera
   useEffect(() => {
     (async () => {
-      const cfg = await floodAPI.getConfig();
-      setBackendUrl(cfg.backend_url || "");
       const cams = await floodAPI.getCameras();
       setCameras(cams);
       const def =
@@ -40,7 +36,6 @@ export default function Dashboard() {
     })();
   }, []);
 
-  // Saat kamera dipilih: suruh backend ganti + muat riwayat
   const handleSelect = useCallback(async (id: string) => {
     setSelectedId(id);
     selectedRef.current = id;
@@ -51,19 +46,19 @@ export default function Dashboard() {
     setHistory(hist);
   }, []);
 
+  // Saat kamera berubah
   useEffect(() => {
     if (!selectedId) return;
     handleSelect(selectedId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
 
-  // Polling status (1 detik)
+  // Polling status (1s)
   useEffect(() => {
     let stopped = false;
     const tick = async () => {
       const data = await floodAPI.getLive();
       if (stopped || !data) return;
-      // hanya terapkan bila status milik kamera yang dipilih
       if (data.camera_id && data.camera_id !== selectedRef.current) return;
       setPayload(data);
       if (data.timestamp) {
@@ -77,7 +72,7 @@ export default function Dashboard() {
               flood_level: data.flood_level ?? 0,
               status: data.status || "AMAN",
               confidence: data.confidence ?? 0,
-              objects_detected: JSON.stringify(data.objects || []),
+              objects_detected: "[]",
             },
             ...prev.slice(0, 99),
           ];
@@ -91,10 +86,6 @@ export default function Dashboard() {
       clearInterval(timer);
     };
   }, []);
-
-  const videoSrc = selectedId
-    ? `${backendUrl}/api/video?c=${encodeURIComponent(selectedId)}`
-    : null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
@@ -139,8 +130,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
             <VideoStream
-              key={selectedId}
-              src={videoSrc}
+              streamUrl={streamUrl}
               cameraName={cameraName}
               status={payload}
             />
@@ -169,9 +159,7 @@ export default function Dashboard() {
 
       <footer className="border-t border-slate-800/50 bg-slate-950/50 mt-12">
         <div className="max-w-7xl mx-auto px-4 py-6 text-center text-xs text-slate-500">
-          <p>
-            Flood Monitoring System v2.0 | Multi-CCTV Samarinda | Real-time Detection
-          </p>
+          <p>Flood Monitoring System v2.1 | HLS Streaming + Mask Detection | Samarinda</p>
         </div>
       </footer>
     </div>

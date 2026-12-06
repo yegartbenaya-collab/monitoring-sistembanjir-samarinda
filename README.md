@@ -4,12 +4,12 @@ Sistem pemantauan banjir **real-time multi-kamera** untuk Samarinda, memakai fee
 
 ## Fitur
 
-- 📍 **Multi-kamera**: pilih dari ~60 titik jalan Samarinda (jembatan, fly over, simpang, dll)
-- 🎥 **Video halus** real-time via MJPEG (~15fps)
-- 🤖 **Deteksi cepat** OpenCV (HSV + tekstur) → status AMAN / SIAGA / BANJIR
+- 📍 **Multi-kamera**: pilih dari ~79 titik jalan Samarinda (termasuk grup **Area UNMUL**)
+- 🎥 **Video halus** — HLS langsung di browser (hls.js), rendah latensi
+- 🤖 **Deteksi cepat** OpenCV → **mask air semi-transparan** + status AMAN / SIAGA / BANJIR
 - 📊 Dashboard: status, grafik ketinggian air 24 jam, riwayat per kamera
 - 🔁 Auto-ganti kamera tanpa restart
-- ⚙️ YOLO opsional (default OFF karena lambat di CPU)
+- ⚙️ YOLO opsional untuk label objek (default OFF)
 
 ## Arsitektur
 

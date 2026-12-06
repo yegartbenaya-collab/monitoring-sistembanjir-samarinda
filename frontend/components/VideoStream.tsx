@@ -1,20 +1,101 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import Hls from "hls.js";
 import { LiveStatus } from "@/lib/api";
 
 interface VideoStreamProps {
-  src: string | null;
+  streamUrl: string | null;
   cameraName: string;
   status?: LiveStatus | null;
 }
 
-export function VideoStream({ src, cameraName, status }: VideoStreamProps) {
+export function VideoStream({ streamUrl, cameraName, status }: VideoStreamProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Pasang HLS (langsung dari server CCTV, halus)
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !streamUrl) return;
+
+    let hls: Hls | null = null;
+
+    if (Hls.isSupported()) {
+      hls = new Hls({
+        lowLatencyMode: true,
+        liveSyncDurationCount: 2,
+        maxBufferLength: 4,
+        backBufferLength: 4,
+      });
+      hls.loadSource(streamUrl);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        video.play().catch(() => {});
+      });
+      hls.on(Hls.Events.ERROR, (_e, data) => {
+        if (data.fatal) {
+          // coba pulihkan
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) hls?.startLoad();
+          else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls?.recoverMediaError();
+        }
+      });
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = streamUrl;
+      video.play().catch(() => {});
+    }
+
+    return () => {
+      if (hls) hls.destroy();
+      if (video) video.removeAttribute("src");
+    };
+  }, [streamUrl]);
+
+  // Gambar mask air di canvas
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const fw = status?.frame_w || 960;
+    const fh = status?.frame_h || 540;
+    if (canvas.width !== fw) canvas.width = fw;
+    if (canvas.height !== fh) canvas.height = fh;
+
+    ctx.clearRect(0, 0, fw, fh);
+
+    const polys = status?.water_polygons || [];
+    if (polys.length > 0) {
+      const isDanger = status?.status === "BANJIR";
+      const isWarning = status?.status === "SIAGA";
+      ctx.fillStyle = isDanger
+        ? "rgba(239,68,68,0.45)"
+        : isWarning
+        ? "rgba(234,179,8,0.40)"
+        : "rgba(59,130,246,0.35)";
+      ctx.strokeStyle = isDanger
+        ? "rgba(239,68,68,0.9)"
+        : isWarning
+        ? "rgba(234,179,8,0.9)"
+        : "rgba(59,130,246,0.9)";
+      ctx.lineWidth = 2;
+
+      for (const poly of polys) {
+        if (!poly || poly.length < 3) continue;
+        ctx.beginPath();
+        ctx.moveTo(poly[0][0], poly[0][1]);
+        for (let i = 1; i < poly.length; i++) ctx.lineTo(poly[i][0], poly[i][1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+  }, [status]);
+
   const statusText = status?.status || "MENGHUBUNGKAN";
   const level = status?.flood_level ?? 0;
-  const online = src && status?.status && status.status !== "connecting" && !status?.error;
-
-  const statusColor =
+  const badge =
     statusText === "BANJIR"
       ? "bg-red-500/90"
       : statusText === "SIAGA"
@@ -36,55 +117,48 @@ export function VideoStream({ src, cameraName, status }: VideoStreamProps) {
           </span>
         </div>
         <span className="text-xs text-slate-400 bg-slate-700/60 px-2 py-0.5 rounded">
-          Real-time Stream
+          HLS • AI Overlay
         </span>
       </div>
 
-      <div className="relative aspect-video flex items-center justify-center bg-black">
-        {online ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={src!}
-            alt={`CCTV ${cameraName}`}
-            className="w-full h-full object-contain"
-          />
-        ) : (
-          <div className="flex flex-col items-center justify-center text-slate-500 space-y-2">
-            <svg
-              className="animate-spin h-8 w-8 text-blue-500"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            <p className="text-sm">
-              {status?.error ? "Stream offline — mencoba menyambung ulang..." : "Menghubungkan ke CCTV..."}
-            </p>
-          </div>
-        )}
-
-        {online && (
-          <div className="absolute top-3 left-3 flex items-center gap-2">
-            <span className={`${statusColor} text-white text-xs font-bold px-3 py-1 rounded-full backdrop-blur-sm`}>
+      <div className="relative aspect-video bg-black">
+        <video
+          ref={videoRef}
+          className="w-full h-full object-contain"
+          muted
+          playsInline
+          autoPlay
+          controls={false}
+        />
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0 w-full h-full pointer-events-none"
+        />
+        {status?.status && status.status !== "connecting" && !status?.error && (
+          <div className="absolute top-3 left-3">
+            <span className={`${badge} text-white text-xs font-bold px-3 py-1 rounded-full backdrop-blur-sm`}>
               {statusText} • {Number(level).toFixed(0)}%
             </span>
+          </div>
+        )}
+        {status?.error && (
+          <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm">
+            Stream offline — mencoba menyambung ulang...
           </div>
         )}
       </div>
 
       <div className="p-3 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
         <div>
-          Confidence:{" "}
+          Level air:{" "}
           <span className="text-slate-200 font-medium">
-            {status?.confidence ? `${(status.confidence * 100).toFixed(1)}%` : "-"}
+            {status?.flood_level != null ? `${status.flood_level.toFixed(1)}%` : "-"}
           </span>
         </div>
         <div>
-          Objek:{" "}
+          Area air:{" "}
           <span className="text-slate-200 font-medium">
-            {status?.objects?.length || 0} terdeteksi
+            {status?.water_polygons?.length || 0} region
           </span>
         </div>
         <div>
