@@ -22,3 +22,7 @@ cloudflared.exe
 *.log
 cf-*.txt
 URLS.txt
+
+hf-space/
+cf-backend.log
+cf-frontend.log

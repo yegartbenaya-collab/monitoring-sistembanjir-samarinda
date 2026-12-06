@@ -41,6 +41,16 @@ export const floodAPI = {
     return res.json();
   },
 
+  async getLive(): Promise<WSPayload | null> {
+    try {
+      const res = await fetch(`${API_BASE}/api/live`, { cache: "no-store" });
+      if (!res.ok) return null;
+      return res.json();
+    } catch {
+      return null;
+    }
+  },
+
   async getCameras(): Promise<Camera[]> {
     const res = await fetch(`${API_BASE}/api/cameras`);
     return res.json();

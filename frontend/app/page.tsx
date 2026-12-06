@@ -35,44 +35,39 @@ export default function Dashboard() {
 
     initDashboard();
 
-    const connectWebSocket = () => {
-      try {
-        wsRef.current = floodAPI.connectWebSocket(
-          CAMERA_ID,
-          (data: WSPayload) => {
-            setPayload(data);
-            setCameraName(data.camera_name);
+    let stopped = false;
 
-            setHistory((prev) => {
-              const newHistory = [
-                {
-                  id: 0,
-                  timestamp: data.timestamp,
-                  camera_id: data.camera_id,
-                  flood_level: data.flood_level,
-                  status: data.status,
-                  confidence: data.confidence,
-                  objects_detected: JSON.stringify(data.objects),
-                },
-                ...prev.slice(0, 99),
-              ];
-              return newHistory;
-            });
+    const applyPayload = (data: WSPayload) => {
+      setPayload(data);
+      setCameraName(data.camera_name);
+      setHistory((prev) => {
+        if (prev.length > 0 && prev[0].timestamp === data.timestamp) return prev;
+        return [
+          {
+            id: 0,
+            timestamp: data.timestamp,
+            camera_id: data.camera_id,
+            flood_level: data.flood_level,
+            status: data.status,
+            confidence: data.confidence,
+            objects_detected: JSON.stringify(data.objects),
           },
-          (error: Event) => {
-            console.error("WebSocket error:", error);
-            setTimeout(connectWebSocket, 3000);
-          }
-        );
-      } catch (error) {
-        console.error("Failed to connect WebSocket:", error);
-        setTimeout(connectWebSocket, 3000);
-      }
+          ...prev.slice(0, 99),
+        ];
+      });
     };
 
-    connectWebSocket();
+    // Polling primary (andal di semua host termasuk Hugging Face)
+    const poll = async () => {
+      const data = await floodAPI.getLive();
+      if (!stopped && data) applyPayload(data);
+    };
+    poll();
+    const pollTimer = setInterval(poll, 2500);
 
     return () => {
+      stopped = true;
+      clearInterval(pollTimer);
       if (wsRef.current) {
         wsRef.current.close();
       }

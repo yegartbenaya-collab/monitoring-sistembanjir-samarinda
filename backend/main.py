@@ -4,7 +4,7 @@ import cv2
 from datetime import datetime
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
@@ -18,9 +18,10 @@ from routes.websocket import router as ws_router, manager
 detector: FloodDetector = None
 stream_reader: CCTVStreamReader = None
 monitoring_task: asyncio.Task = None
+LATEST_PAYLOAD: dict = {}
 
 async def stream_and_detect_loop():
-    global detector, stream_reader
+    global detector, stream_reader, LATEST_PAYLOAD
     
     print(f"🌊 Starting flood detection loop for {settings.DEFAULT_CAMERA_NAME}...")
     db = SessionLocal()
@@ -112,6 +113,7 @@ async def stream_and_detect_loop():
             }
 
             await manager.broadcast(settings.DEFAULT_CAMERA_ID, ws_payload)
+            LATEST_PAYLOAD = ws_payload
 
         except Exception as e:
             print(f"⚠️ Error in detection loop: {e}")
@@ -158,3 +160,9 @@ def root():
         "docs": "/docs",
         "camera": settings.DEFAULT_CAMERA_NAME
     }
+
+@app.get("/api/live")
+def live_payload():
+    if not LATEST_PAYLOAD:
+        raise HTTPException(status_code=404, detail="Belum ada frame terdeteksi")
+    return LATEST_PAYLOAD
