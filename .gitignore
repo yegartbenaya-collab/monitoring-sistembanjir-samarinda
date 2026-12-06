@@ -21,3 +21,4 @@ backend/data/*.db
 cloudflared.exe
 *.log
 cf-*.txt
+URLS.txt
