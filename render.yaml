@@ -3,7 +3,7 @@ services:
     name: flood-backend
     runtime: docker
     plan: free
-    repo: https://github.com/yegartbenaya/flood-monitoring-sistem
+    repo: https://github.com/yegartbenaya-collab/monitoring-sistembanjir-samarinda
     dockerfilePath: Dockerfile
     envVars:
       - key: DATABASE_URL
