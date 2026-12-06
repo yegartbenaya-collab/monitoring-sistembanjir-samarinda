@@ -1,16 +1,31 @@
 import cv2
 import numpy as np
-from ultralytics import YOLO
 from typing import Tuple, List, Dict
 import os
 
+try:
+    from ultralytics import YOLO
+    _YOLO_AVAILABLE = True
+except Exception:
+    YOLO = None
+    _YOLO_AVAILABLE = False
+
 class FloodDetector:
     def __init__(self, model_name: str = "yolov8n.pt"):
-        model_path = model_name
-        if not os.path.exists(model_path):
-            print(f"Downloading {model_name}...")
-        
-        self.model = YOLO(model_path)
+        self.model = None
+        if _YOLO_AVAILABLE:
+            try:
+                model_path = model_name
+                if not os.path.exists(model_path):
+                    print(f"Downloading {model_name}...")
+                self.model = YOLO(model_path)
+                print("🤖 YOLOv8 loaded.")
+            except Exception as e:
+                print(f"⚠️ YOLO tidak bisa dimuat ({e}). Pakai mode OpenCV ringan.")
+                self.model = None
+        else:
+            print("ℹ️ ultralytics tidak terpasang. Pakai mode OpenCV ringan (tanpa YOLO).")
+
         self.water_classes = ["water", "puddle", "flood", "rain"]
         self.object_classes = ["car", "person", "truck", "bus", "bicycle", "motorcycle", "boat"]
         
@@ -67,6 +82,12 @@ class FloodDetector:
         """
         h, w = frame.shape[:2]
         total_pixels = h * w
+        
+        # Mode ringan (tanpa YOLO): langsung pakai estimasi OpenCV
+        if self.model is None:
+            flood_level, water_regions = self._estimate_water_cv(frame)
+            avg_confidence = float(np.mean([r["confidence"] for r in water_regions])) if water_regions else 0.0
+            return flood_level, water_regions, avg_confidence
         
         results = self.model(frame, conf=0.3, verbose=False)
         

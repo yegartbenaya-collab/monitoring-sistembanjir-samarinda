@@ -1,8 +1,12 @@
+# Requirements untuk CLOUD / Docker (ringan, muat di Render Free 512MB)
+# Catatan: ultralytics/YOLO TIDAK disertakan agar ringan.
+# Jika YOLO tidak terpasang, backend otomatis pakai deteksi OpenCV (lihat services/detector.py).
+# Untuk YOLO lokal: jalankan  pip install ultralytics  di environment lokal.
+
 fastapi==0.165.2
 uvicorn[standard]==0.55.0
-opencv-python-headless==4.10.0.84
-ultralytics==8.4.228
-numpy==2.4.6
+opencv-python-headless
+numpy<2.3
 sqlalchemy==2.1.10
 pydantic==2.14.4
 pydantic-settings>=2.0.0
