@@ -17,3 +17,7 @@ frontend/.env*.local
 backend/data/*.jpg
 backend/data/*.mp4
 backend/data/*.db
+
+cloudflared.exe
+*.log
+cf-*.txt
