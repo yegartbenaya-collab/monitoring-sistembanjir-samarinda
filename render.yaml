@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: flood-backend
+    runtime: docker
+    plan: free
+    repo: https://github.com/yegartbenaya/flood-monitoring-sistem
+    dockerfilePath: Dockerfile
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:///./data/flood_monitoring.db
+      - key: YOLO_MODEL
+        value: yolov8n.pt
+      - key: FRAME_INTERVAL
+        value: "3"
+      - key: THRESHOLD_WARNING
+        value: "30.0"
+      - key: THRESHOLD_DANGER
+        value: "60.0"
+      - key: DEFAULT_CAMERA_URL
+        value: https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0TMwMDAEIV0QQ9fQwMhA18LAwEA32cTc0sDUMNXI1NxALzkx18BASKB5YuvzUH0f8W2tMlv91h71AAA/output.m3u8
+      - key: DEFAULT_CAMERA_NAME
+        value: Jembatan Mahakam Samarinda
+      - key: DEFAULT_CAMERA_ID
+        value: jembatan-mahakam
