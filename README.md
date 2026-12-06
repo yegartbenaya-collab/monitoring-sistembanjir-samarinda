@@ -1,137 +1,110 @@
-# Flood Monitoring System - Samarinda
+# Flood Monitoring System — Samarinda
 
-Real-time CCTV flood monitoring system with AI (YOLOv8) detection, using live public CCTV feeds from Samarinda.
+Sistem pemantauan banjir **real-time multi-kamera** untuk Samarinda, memakai feed CCTV publik ATCS Samarinda. Deteksi genangan air berbasis OpenCV (cepat), video streaming halus (MJPEG ~15fps), dan dashboard web bisa pilih lokasi jalan mana yang mau dipantau.
 
 ## Fitur
 
-- 🔴 Live CCTV streaming dari Samarinda (ATCS)
-- 🤖 Deteksi banjir AI (YOLOv8)
-- 📊 Dashboard real-time via WebSocket
-- 📈 Grafik ketinggian air 24 jam
-- 📋 Riwayat deteksi
-- 🚦 Status otomatis: AMAN / SIAGA / BANJIR
+- 📍 **Multi-kamera**: pilih dari ~60 titik jalan Samarinda (jembatan, fly over, simpang, dll)
+- 🎥 **Video halus** real-time via MJPEG (~15fps)
+- 🤖 **Deteksi cepat** OpenCV (HSV + tekstur) → status AMAN / SIAGA / BANJIR
+- 📊 Dashboard: status, grafik ketinggian air 24 jam, riwayat per kamera
+- 🔁 Auto-ganti kamera tanpa restart
+- ⚙️ YOLO opsional (default OFF karena lambat di CPU)
 
 ## Arsitektur
 
 ```
-CCTV Samarinda (HLS/m3u8) → Backend FastAPI (OpenCV + YOLOv8) → WebSocket → Frontend Next.js
-                                    ↓
-                              SQLite Database
+CCTV Samarinda (HLS/m3u8) → Backend FastAPI (capture thread + OpenCV) → /api/video (MJPEG)
+                                                            ↓
+                                                     SQLite (riwayat)
+                                                            ↓
+                                          Frontend Next.js (dashboard + pilih kamera)
 ```
+
+- **Hanya 1 kamera aktif** diproses pada satu waktu (hemat CPU). Ganti kamera → reconnect ~1-2 dtk.
+- Capture thread membaca stream (~15-20fps), deteksi tiap ~0.5 dtk (OpenCV ~20ms), simpan DB tiap ~5 dtk.
 
 ## Tech Stack
 
 | Layer | Teknologi |
 |-------|-----------|
 | Backend | FastAPI, Uvicorn |
-| AI/CV | YOLOv8 (ultralytics), OpenCV |
-| Database | SQLite + SQLAlchemy |
-| Frontend | Next.js 14, React, TypeScript |
+| Deteksi | OpenCV (YOLOv8 opsional) |
+| DB | SQLite + SQLAlchemy |
+| Frontend | Next.js + React + TypeScript |
 | Styling | Tailwind CSS |
 | Charts | Recharts |
-| Real-time | WebSocket |
+| Streaming | MJPEG (multipart) |
 
-## Struktur Folder
+## Struktur
 
 ```
-flood-monitoring-sistem/
-├── backend/
-│   ├── main.py              # Entry point FastAPI
-│   ├── config.py            # Settings
-│   ├── requirements.txt
-│   ├── .env
-│   ├── models/              # Database & schemas
-│   ├── services/            # Detector, stream, DB service
-│   ├── routes/              # API & WebSocket routes
-│   └── data/                # SQLite DB
-├── frontend/
-│   ├── app/                 # Next.js app router
-│   ├── components/          # UI components
-│   ├── lib/                 # API client
-│   └── .env.local
-└── README.md
+backend/
+  main.py                 # app + lifespan (start kamera default)
+  config.py               # settings
+  services/camera_manager.py  # capture thread, ganti kamera, MJPEG frame
+  services/detector.py    # deteksi OpenCV cepat (+YOLO opsional)
+  routes/camera.py        # /api/cameras, /api/select, /api/video, /api/live
+  routes/api.py           # /api/status, /api/detections/*
+  scripts/build_cameras.py# scrape daftar kamera -> data/cameras.json
+  data/cameras.json       # registry kamera (nama + m3u8)
+frontend/
+  app/page.tsx            # dashboard
+  app/api/config/route.ts # kirim backend_url ke browser
+  components/CameraSelector.tsx, VideoStream.tsx, ...
+  lib/api.ts
 ```
 
-## Setup Backend
+## Menjalankan (lokal)
 
 ```powershell
-# Buat conda env (Python 3.11)
-conda create -p D:\conda_envs\flood python=3.11 -y
-
-# Install dependencies
-D:\conda_envs\flood\python.exe -m pip install -r backend\requirements.txt
-
-# Jalankan backend
+# Backend
 cd backend
-D:\conda_envs\flood\python.exe -m uvicorn main:app --reload --port 8000
-```
+D:\conda_envs\flood\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
 
-Backend akan:
-1. Connect ke CCTV Samarinda (Jembatan Mahakam)
-2. Deteksi banjir tiap 3 detik dengan YOLOv8
-3. Simpan hasil ke SQLite
-4. Broadcast ke WebSocket
-
-Akses API docs: http://localhost:8000/docs
-
-## Setup Frontend
-
-```powershell
+# Frontend
 cd frontend
-npm install
+$env:BACKEND_URL="http://localhost:8000"
 npm run dev
 ```
 
-Akses dashboard: http://localhost:3000
+Buka http://localhost:3000 — pilih kamera di dropdown.
 
-## Konfigurasi
+Atau pakai **`START.bat`** (auto: backend + frontend + 2 Cloudflare tunnel + watchdog + auto-start login). URL publik tersimpan di `URLS.txt`. `STOP.bat` untuk mematikan.
 
-### Backend (.env)
+## API
 
-```
-DATABASE_URL=sqlite:///./data/flood_monitoring.db
-YOLO_MODEL=yolov8n.pt
-FRAME_INTERVAL=3
-THRESHOLD_WARNING=30.0
-THRESHOLD_DANGER=60.0
-DEFAULT_CAMERA_URL=<url_stream_m3u8>
-DEFAULT_CAMERA_NAME=Jembatan Mahakam Samarinda
-DEFAULT_CAMERA_ID=jembatan-mahakam
-```
-
-### Frontend (.env.local)
-
-```
-NEXT_PUBLIC_API_URL=http://localhost:8000
-NEXT_PUBLIC_WS_URL=localhost:8000
-```
-
-## API Endpoints
-
-| Method | Endpoint | Deskripsi |
-|--------|----------|-----------|
-| GET | `/api/status` | Status sistem |
-| GET | `/api/cameras` | List kamera |
-| POST | `/api/cameras` | Tambah kamera |
-| GET | `/api/detections/latest?camera_id=X` | Deteksi terbaru |
+| Method | Endpoint | Fungsi |
+|--------|----------|--------|
+| GET | `/api/cameras` | Daftar kamera Samarinda |
+| GET | `/api/cameras/active` | Kamera aktif |
+| POST | `/api/select?camera_id=X` | Ganti kamera aktif |
+| GET | `/api/video` | Stream MJPEG kamera aktif |
+| GET | `/api/live` | Status deteksi terbaru |
 | GET | `/api/detections/history?camera_id=X&hours=24` | Riwayat |
 | GET | `/api/detections/stats?camera_id=X` | Statistik |
-| WS | `/ws/stream/{camera_id}` | Real-time stream |
 
-## Status Banjir
+Docs interaktif: `/docs`.
 
-| Level | Status | Warna |
-|-------|--------|-------|
-| 0-30% | AMAN | 🟢 Hijau |
-| 30-60% | SIAGA | 🟡 Kuning |
-| 60-100% | BANJIR | 🔴 Merah |
+## Kamera
 
-## Sumber CCTV
+Daftar dibuat oleh `scripts/build_cameras.py` (scrape ATCS Samarinda, filter jalan utama → `data/cameras.json`). Jika ada stream kedaluwarsa/tak jalan, jalankan ulang:
 
-CCTV publik Samarinda dari [ATCS Indonesia](https://atcsindonesia.com/cctv/samarinda) (202 kamera).
+```powershell
+cd backend
+D:\conda_envs\flood\python.exe scripts\build_cameras.py
+```
+
+## Status
+
+| Level | Status |
+|-------|--------|
+| 0–30% | AMAN 🟢 |
+| 30–60% | SIAGA 🟡 |
+| 60–100% | BANJIR 🔴 |
 
 ## Catatan
 
-- Model YOLOv8n dioptimalkan untuk CPU (ringan)
-- Stream interval default 3 detik (bisa diubah di `.env`)
-- Untuk akurasi lebih tinggi bisa ganti ke `yolov8s.pt` (butuh GPU lebih kuat)
+- Deteksi default pakai OpenCV (cepat). Nyalakan YOLO dengan `USE_YOLO=true` di `.env` (butuh `pip install ultralytics`, lambat di CPU).
+- Stream berasal dari kanal publik ATCS; ketersediaan mengikuti pengelola.
+- Untuk hosting permanen: frontend bisa ke Vercel (set env `BACKEND_URL` ke URL backend), backend butuh host yang menjalankan proses terus-menerus.

@@ -1,51 +1,27 @@
 "use client";
 
-import React, { useRef, useEffect } from "react";
-import { WSPayload } from "@/lib/api";
+import React from "react";
+import { LiveStatus } from "@/lib/api";
 
 interface VideoStreamProps {
-  payload: WSPayload | null;
+  src: string | null;
   cameraName: string;
+  status?: LiveStatus | null;
 }
 
-export function VideoStream({ payload, cameraName }: VideoStreamProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+export function VideoStream({ src, cameraName, status }: VideoStreamProps) {
+  const statusText = status?.status || "MENGHUBUNGKAN";
+  const level = status?.flood_level ?? 0;
+  const online = src && status?.status && status.status !== "connecting" && !status?.error;
 
-  useEffect(() => {
-    if (!canvasRef.current || !payload?.frame) return;
-
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const img = new Image();
-    img.src = `data:image/jpeg;base64,${payload.frame}`;
-    img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      ctx.drawImage(img, 0, 0);
-
-      // Status indicator overlay on top-left of video
-      ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
-      ctx.fillRect(10, 10, 180, 45);
-
-      const statusColor =
-        payload.status === "BANJIR"
-          ? "#ef4444"
-          : payload.status === "SIAGA"
-          ? "#eab308"
-          : "#22c55e";
-
-      ctx.fillStyle = statusColor;
-      ctx.beginPath();
-      ctx.arc(25, 32, 6, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 14px sans-serif";
-      ctx.fillText(`${payload.status} (${payload.flood_level}%)`, 40, 36);
-    };
-  }, [payload]);
+  const statusColor =
+    statusText === "BANJIR"
+      ? "bg-red-500/90"
+      : statusText === "SIAGA"
+      ? "bg-yellow-500/90"
+      : statusText === "AMAN"
+      ? "bg-green-500/90"
+      : "bg-slate-600/90";
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
@@ -60,14 +36,16 @@ export function VideoStream({ payload, cameraName }: VideoStreamProps) {
           </span>
         </div>
         <span className="text-xs text-slate-400 bg-slate-700/60 px-2 py-0.5 rounded">
-          YOLOv8 AI Overlay
+          Real-time Stream
         </span>
       </div>
 
       <div className="relative aspect-video flex items-center justify-center bg-black">
-        {payload?.frame ? (
-          <canvas
-            ref={canvasRef}
+        {online ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={src!}
+            alt={`CCTV ${cameraName}`}
             className="w-full h-full object-contain"
           />
         ) : (
@@ -78,21 +56,20 @@ export function VideoStream({ payload, cameraName }: VideoStreamProps) {
               fill="none"
               viewBox="0 0 24 24"
             >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              ></circle>
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              ></path>
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            <p className="text-sm">Menghubungkan ke CCTV stream Samarinda...</p>
+            <p className="text-sm">
+              {status?.error ? "Stream offline — mencoba menyambung ulang..." : "Menghubungkan ke CCTV..."}
+            </p>
+          </div>
+        )}
+
+        {online && (
+          <div className="absolute top-3 left-3 flex items-center gap-2">
+            <span className={`${statusColor} text-white text-xs font-bold px-3 py-1 rounded-full backdrop-blur-sm`}>
+              {statusText} • {Number(level).toFixed(0)}%
+            </span>
           </div>
         )}
       </div>
@@ -101,19 +78,19 @@ export function VideoStream({ payload, cameraName }: VideoStreamProps) {
         <div>
           Confidence:{" "}
           <span className="text-slate-200 font-medium">
-            {payload?.confidence ? `${(payload.confidence * 100).toFixed(1)}%` : "-"}
+            {status?.confidence ? `${(status.confidence * 100).toFixed(1)}%` : "-"}
           </span>
         </div>
         <div>
           Objek:{" "}
           <span className="text-slate-200 font-medium">
-            {payload?.objects?.length || 0} terdeteksi
+            {status?.objects?.length || 0} terdeteksi
           </span>
         </div>
         <div>
           Update:{" "}
           <span className="text-slate-200 font-medium">
-            {payload?.timestamp ? new Date(payload.timestamp).toLocaleTimeString() : "-"}
+            {status?.timestamp ? new Date(status.timestamp).toLocaleTimeString() : "-"}
           </span>
         </div>
       </div>

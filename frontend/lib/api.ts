@@ -1,5 +1,3 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
-
 export interface Detection {
   id: number;
   timestamp: string;
@@ -10,92 +8,77 @@ export interface Detection {
   objects_detected?: string;
 }
 
-export interface Camera {
+export interface CameraInfo {
   id: string;
   name: string;
-  stream_url: string;
-  is_active: boolean;
-  threshold_warning: number;
-  threshold_danger: number;
-  created_at: string;
+  category: string;
 }
 
-export interface WSPayload {
-  timestamp: string;
-  camera_id: string;
-  camera_name: string;
-  flood_level: number;
-  status: string;
-  confidence: number;
-  objects: Array<{
+export interface LiveStatus {
+  timestamp?: string;
+  camera_id?: string;
+  camera_name?: string;
+  flood_level?: number;
+  status?: string;
+  confidence?: number;
+  objects?: Array<{
     label: string;
     confidence: number;
     bbox: number[];
   }>;
-  frame: string;
+  error?: string;
+}
+
+async function getJSON<T>(url: string, fallback: T): Promise<T> {
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) return fallback;
+    return (await res.json()) as T;
+  } catch {
+    return fallback;
+  }
 }
 
 export const floodAPI = {
-  async getStatus() {
-    const res = await fetch(`${API_BASE}/api/status`);
-    return res.json();
+  async getConfig(): Promise<{ backend_url: string }> {
+    return getJSON("/api/config", { backend_url: "" });
   },
 
-  async getLive(): Promise<WSPayload | null> {
+  async getCameras(): Promise<CameraInfo[]> {
+    return getJSON<CameraInfo[]>("/api/cameras", []);
+  },
+
+  async getActive(): Promise<{ id?: string; name?: string } | null> {
+    return getJSON("/api/cameras/active", {});
+  },
+
+  async selectCamera(cameraId: string): Promise<boolean> {
     try {
-      const res = await fetch(`${API_BASE}/api/live`, { cache: "no-store" });
-      if (!res.ok) return null;
-      return res.json();
+      const res = await fetch(`/api/select?camera_id=${encodeURIComponent(cameraId)}`, {
+        method: "POST",
+        cache: "no-store",
+      });
+      return res.ok;
     } catch {
-      return null;
+      return false;
     }
   },
 
-  async getCameras(): Promise<Camera[]> {
-    const res = await fetch(`${API_BASE}/api/cameras`);
-    return res.json();
+  async getLive(): Promise<LiveStatus | null> {
+    return getJSON<LiveStatus | null>("/api/live", null);
   },
 
-  async getLatestDetection(cameraId: string): Promise<Detection> {
-    const res = await fetch(
-      `${API_BASE}/api/detections/latest?camera_id=${cameraId}`
+  async getHistory(cameraId: string, hours: number = 24): Promise<Detection[]> {
+    return getJSON<Detection[]>(
+      `/api/detections/history?camera_id=${encodeURIComponent(cameraId)}&hours=${hours}`,
+      []
     );
-    return res.json();
-  },
-
-  async getHistory(
-    cameraId: string,
-    hours: number = 24
-  ): Promise<Detection[]> {
-    const res = await fetch(
-      `${API_BASE}/api/detections/history?camera_id=${cameraId}&hours=${hours}`
-    );
-    return res.json();
   },
 
   async getStats(cameraId: string, hours: number = 24) {
-    const res = await fetch(
-      `${API_BASE}/api/detections/stats?camera_id=${cameraId}&hours=${hours}`
+    return getJSON(
+      `/api/detections/stats?camera_id=${encodeURIComponent(cameraId)}&hours=${hours}`,
+      {}
     );
-    return res.json();
-  },
-
-  connectWebSocket(
-    cameraId: string,
-    onMessage: (data: WSPayload) => void,
-    onError: (error: Event) => void
-  ) {
-    const rawWs =
-      process.env.NEXT_PUBLIC_WS_URL ||
-      process.env.NEXT_PUBLIC_API_URL ||
-      "localhost:8000";
-    const cleanHost = rawWs.replace(/^https?:\/\//, "").replace(/^wss?:\/\//, "").replace(/\/+$/, "");
-    const wsProtocol = window.location.protocol === "https:" ? "wss" : "ws";
-    const wsUrl = `${wsProtocol}://${cleanHost}/ws/stream/${cameraId}`;
-
-    const ws = new WebSocket(wsUrl);
-    ws.onmessage = (event) => onMessage(JSON.parse(event.data));
-    ws.onerror = onError;
-    return ws;
   },
 };

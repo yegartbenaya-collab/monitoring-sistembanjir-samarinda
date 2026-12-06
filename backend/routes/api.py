@@ -2,8 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from models.database import get_db
 from models.schemas import (
-    CameraResponse, CameraCreate, DetectionResponse,
-    DetectionStats, StatusResponse
+    DetectionResponse, DetectionStats, StatusResponse
 )
 from services.database_service import DatabaseService
 from typing import List
@@ -25,20 +24,6 @@ def get_status(db: Session = Depends(get_db)):
         cameras_count=len(cameras),
         active_cameras=len(active),
         last_detection=last_detection
-    )
-
-@router.get("/cameras", response_model=List[CameraResponse])
-def get_cameras(db: Session = Depends(get_db)):
-    return DatabaseService.get_all_cameras(db)
-
-@router.post("/cameras", response_model=CameraResponse)
-def create_camera(camera: CameraCreate, db: Session = Depends(get_db)):
-    existing = DatabaseService.get_camera(db, camera.id)
-    if existing:
-        raise HTTPException(status_code=400, detail="Camera already exists")
-    return DatabaseService.create_camera(
-        db, camera.id, camera.name, camera.stream_url,
-        camera.threshold_warning, camera.threshold_danger
     )
 
 @router.get("/detections/latest")

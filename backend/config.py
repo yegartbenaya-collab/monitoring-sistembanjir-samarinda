@@ -1,18 +1,32 @@
 import os
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
     DATABASE_URL: str = "sqlite:///./data/flood_monitoring.db"
+
+    # Deteksi
+    USE_YOLO: bool = False          # default: OpenCV cepat (YOLO lambat di CPU)
     YOLO_MODEL: str = "yolov8n.pt"
-    FRAME_INTERVAL: int = 3
+    DETECT_INTERVAL: float = 0.5    # detik antar deteksi
+    DB_INTERVAL: float = 5.0        # detik antar simpan ke database
+
+    # Streaming
+    STREAM_FPS: int = 15            # fps MJPEG
+    STREAM_WIDTH: int = 960
+    STREAM_HEIGHT: int = 540
+    JPEG_QUALITY: int = 70
+
+    # Ambang status
     THRESHOLD_WARNING: float = 30.0
     THRESHOLD_DANGER: float = 60.0
-    
-    DEFAULT_CAMERA_URL: str = "https://cctvsamarinda.iconpln.co.id:3388/xmedia/49Ix0TMwMDAEIV0QQ9fQwMhA18LAwEA32cTc0sDUMNXI1NxALzkx18BASKB5YuvzUH0f8W2tMlv91h71AAA/output.m3u8"
-    DEFAULT_CAMERA_NAME: str = "Jembatan Mahakam Samarinda"
-    DEFAULT_CAMERA_ID: str = "jembatan-mahakam"
 
-    class Config:
-        env_file = ".env"
+    # Kamera
+    CAMERAS_FILE: str = "data/cameras.json"
+    DEFAULT_CAMERA_URL: str = ""
+    DEFAULT_CAMERA_NAME: str = "Jembatan Mahakam Samarinda"
+    DEFAULT_CAMERA_ID: str = ""
+
 
 settings = Settings()

@@ -1,78 +1,100 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { VideoStream } from "@/components/VideoStream";
+import { CameraSelector } from "@/components/CameraSelector";
 import { StatusCard } from "@/components/StatusCard";
 import { FloodChart } from "@/components/FloodChart";
 import { HistoryTable } from "@/components/HistoryTable";
-import { floodAPI, WSPayload, Detection } from "@/lib/api";
+import { floodAPI, LiveStatus, Detection, CameraInfo } from "@/lib/api";
 
 export default function Dashboard() {
-  const [payload, setPayload] = useState<WSPayload | null>(null);
+  const [backendUrl, setBackendUrl] = useState("");
+  const [cameras, setCameras] = useState<CameraInfo[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [payload, setPayload] = useState<LiveStatus | null>(null);
   const [history, setHistory] = useState<Detection[]>([]);
-  const [stats, setStats] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [cameraName, setCameraName] = useState("Jembatan Mahakam Samarinda");
-  const wsRef = useRef<WebSocket | null>(null);
+  const [booting, setBooting] = useState(true);
+  const selectedRef = useRef("");
 
-  const CAMERA_ID = "jembatan-mahakam";
+  const cameraName =
+    cameras.find((c) => c.id === selectedId)?.name ||
+    payload?.camera_name ||
+    "Memuat...";
+
+  // Init: config + daftar kamera
+  useEffect(() => {
+    (async () => {
+      const cfg = await floodAPI.getConfig();
+      setBackendUrl(cfg.backend_url || "");
+      const cams = await floodAPI.getCameras();
+      setCameras(cams);
+      const def =
+        cams.find((c) => c.name.toLowerCase().startsWith("jembatan mahakam")) ||
+        cams[0];
+      if (def) {
+        setSelectedId(def.id);
+        selectedRef.current = def.id;
+      }
+      setBooting(false);
+    })();
+  }, []);
+
+  // Saat kamera dipilih: suruh backend ganti + muat riwayat
+  const handleSelect = useCallback(async (id: string) => {
+    setSelectedId(id);
+    selectedRef.current = id;
+    setPayload(null);
+    setHistory([]);
+    await floodAPI.selectCamera(id);
+    const hist = await floodAPI.getHistory(id, 24);
+    setHistory(hist);
+  }, []);
 
   useEffect(() => {
-    const initDashboard = async () => {
-      setLoading(true);
-      try {
-        await floodAPI.getStatus();
-        const historyData = await floodAPI.getHistory(CAMERA_ID, 24);
-        setHistory(historyData);
+    if (!selectedId) return;
+    handleSelect(selectedId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
 
-        const statsData = await floodAPI.getStats(CAMERA_ID, 24);
-        setStats(statsData);
-      } catch (error) {
-        console.error("Error fetching initial data:", error);
-      }
-      setLoading(false);
-    };
-
-    initDashboard();
-
+  // Polling status (1 detik)
+  useEffect(() => {
     let stopped = false;
-
-    const applyPayload = (data: WSPayload) => {
-      setPayload(data);
-      setCameraName(data.camera_name);
-      setHistory((prev) => {
-        if (prev.length > 0 && prev[0].timestamp === data.timestamp) return prev;
-        return [
-          {
-            id: 0,
-            timestamp: data.timestamp,
-            camera_id: data.camera_id,
-            flood_level: data.flood_level,
-            status: data.status,
-            confidence: data.confidence,
-            objects_detected: JSON.stringify(data.objects),
-          },
-          ...prev.slice(0, 99),
-        ];
-      });
-    };
-
-    // Polling primary (andal di semua host termasuk Hugging Face)
-    const poll = async () => {
+    const tick = async () => {
       const data = await floodAPI.getLive();
-      if (!stopped && data) applyPayload(data);
+      if (stopped || !data) return;
+      // hanya terapkan bila status milik kamera yang dipilih
+      if (data.camera_id && data.camera_id !== selectedRef.current) return;
+      setPayload(data);
+      if (data.timestamp) {
+        setHistory((prev) => {
+          if (prev.length > 0 && prev[0].timestamp === data.timestamp) return prev;
+          return [
+            {
+              id: 0,
+              timestamp: data.timestamp!,
+              camera_id: data.camera_id || selectedRef.current,
+              flood_level: data.flood_level ?? 0,
+              status: data.status || "AMAN",
+              confidence: data.confidence ?? 0,
+              objects_detected: JSON.stringify(data.objects || []),
+            },
+            ...prev.slice(0, 99),
+          ];
+        });
+      }
     };
-    poll();
-    const pollTimer = setInterval(poll, 2500);
-
+    const timer = setInterval(tick, 1000);
+    tick();
     return () => {
       stopped = true;
-      clearInterval(pollTimer);
-      if (wsRef.current) {
-        wsRef.current.close();
-      }
+      clearInterval(timer);
     };
   }, []);
+
+  const videoSrc = selectedId
+    ? `${backendUrl}/api/video?c=${encodeURIComponent(selectedId)}`
+    : null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
@@ -85,7 +107,7 @@ export default function Dashboard() {
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-white">Flood Monitoring</h1>
-                <p className="text-xs text-slate-400">Real-time CCTV Monitoring - Samarinda</p>
+                <p className="text-xs text-slate-400">Multi-CCTV Real-time — Samarinda</p>
               </div>
             </div>
             <div className="text-right">
@@ -96,7 +118,7 @@ export default function Dashboard() {
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
                 </span>
                 <span className="text-sm font-medium text-green-400">
-                  {loading ? "Loading..." : "Online"}
+                  {booting ? "Loading..." : "Online"}
                 </span>
               </div>
             </div>
@@ -105,65 +127,50 @@ export default function Dashboard() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-8 space-y-6">
+        <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4">
+          <CameraSelector
+            cameras={cameras}
+            value={selectedId}
+            onChange={handleSelect}
+            loading={booting}
+          />
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
-            <VideoStream payload={payload} cameraName={cameraName} />
+            <VideoStream
+              key={selectedId}
+              src={videoSrc}
+              cameraName={cameraName}
+              status={payload}
+            />
           </div>
 
           <div>
-            {payload && (
+            {payload && payload.status ? (
               <StatusCard
                 status={payload.status}
-                floodLevel={payload.flood_level}
+                floodLevel={payload.flood_level ?? 0}
                 timestamp={payload.timestamp}
                 thresholdWarning={30}
                 thresholdDanger={60}
               />
+            ) : (
+              <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-6 text-slate-500 text-sm">
+                Menunggu data deteksi dari kamera...
+              </div>
             )}
           </div>
         </div>
 
-        {loading ? (
-          <div className="flex items-center justify-center h-80 bg-slate-900/30 border border-slate-800 rounded-xl">
-            <div className="text-center space-y-3">
-              <div className="animate-spin inline-block">
-                <svg
-                  className="h-12 w-12 text-blue-500"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-              </div>
-              <p className="text-slate-400">Loading dashboard data...</p>
-            </div>
-          </div>
-        ) : (
-          <>
-            <FloodChart data={history} thresholdWarning={30} thresholdDanger={60} />
-            <HistoryTable data={history} />
-          </>
-        )}
+        <FloodChart data={history} thresholdWarning={30} thresholdDanger={60} />
+        <HistoryTable data={history} />
       </main>
 
       <footer className="border-t border-slate-800/50 bg-slate-950/50 mt-12">
         <div className="max-w-7xl mx-auto px-4 py-6 text-center text-xs text-slate-500">
           <p>
-            Flood Monitoring System v1.0 | Samarinda CCTV Integration | Real-time Detection
-            with YOLOv8 AI
+            Flood Monitoring System v2.0 | Multi-CCTV Samarinda | Real-time Detection
           </p>
         </div>
       </footer>

@@ -11,9 +11,9 @@ except Exception:
     _YOLO_AVAILABLE = False
 
 class FloodDetector:
-    def __init__(self, model_name: str = "yolov8n.pt"):
+    def __init__(self, model_name: str = "yolov8n.pt", use_yolo: bool = False):
         self.model = None
-        if _YOLO_AVAILABLE:
+        if use_yolo and _YOLO_AVAILABLE:
             try:
                 model_path = model_name
                 if not os.path.exists(model_path):
@@ -24,10 +24,16 @@ class FloodDetector:
                 print(f"⚠️ YOLO tidak bisa dimuat ({e}). Pakai mode OpenCV ringan.")
                 self.model = None
         else:
-            print("ℹ️ ultralytics tidak terpasang. Pakai mode OpenCV ringan (tanpa YOLO).")
+            print("ℹ️ Mode deteksi cepat (OpenCV). YOLO opsional via USE_YOLO=true.")
 
         self.water_classes = ["water", "puddle", "flood", "rain"]
         self.object_classes = ["car", "person", "truck", "bus", "bicycle", "motorcycle", "boat"]
+
+    def detect_flood_fast(self, frame: np.ndarray) -> Tuple[float, List[Dict], float]:
+        """Deteksi cepat pakai OpenCV (untuk streaming halus)."""
+        level, regions = self._estimate_water_cv(frame)
+        conf = float(np.mean([r["confidence"] for r in regions])) if regions else 0.0
+        return level, regions, conf
         
     def _estimate_water_cv(self, frame: np.ndarray) -> Tuple[float, List[Dict]]:
         """
