@@ -7,9 +7,11 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./data/flood_monitoring.db"
 
     # Deteksi
-    USE_YOLO: bool = False          # default: OpenCV cepat (YOLO lambat di CPU)
+    USE_YOLO: bool = True           # deteksi objek (mobil/orang) untuk memisahkan dari air
     YOLO_MODEL: str = "yolov8n.pt"
-    DETECT_INTERVAL: float = 0.5    # detik antar deteksi
+    OBJECT_CONF: float = 0.30       # ambang confidence objek
+    OBJECT_DETECT_INTERVAL: float = 2.0  # detik antar deteksi objek (YOLO)
+    DETECT_INTERVAL: float = 0.5    # detik antar deteksi air (OpenCV cepat)
     DB_INTERVAL: float = 5.0        # detik antar simpan ke database
 
     # Streaming

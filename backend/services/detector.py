@@ -11,15 +11,23 @@ except Exception:
     _YOLO_AVAILABLE = False
 
 class FloodDetector:
-    def __init__(self, model_name: str = "yolov8n.pt", use_yolo: bool = False):
+    # ID kelas COCO yang dianggap "objek" (bukan air): person, sepeda, mobil,
+    # motor, bus, truk, perahu. Area ini dikeluarkan dari mask air.
+    COCO_OBJECT_IDS = [0, 1, 2, 3, 5, 7, 8]
+
+    def __init__(self, model_name: str = "yolov8n.pt", use_yolo: bool = False,
+                 object_conf: float = 0.30):
         self.model = None
+        self.model_name = model_name
+        self.use_yolo = use_yolo
+        self.object_conf = object_conf
         if use_yolo and _YOLO_AVAILABLE:
             try:
                 model_path = model_name
                 if not os.path.exists(model_path):
                     print(f"Downloading {model_name}...")
                 self.model = YOLO(model_path)
-                print("🤖 YOLOv8 loaded.")
+                print("🤖 YOLOv8 loaded — objek (mobil/orang) akan dipisah dari air.")
             except Exception as e:
                 print(f"⚠️ YOLO tidak bisa dimuat ({e}). Pakai mode OpenCV ringan.")
                 self.model = None
@@ -29,11 +37,53 @@ class FloodDetector:
         self.water_classes = ["water", "puddle", "flood", "rain"]
         self.object_classes = ["car", "person", "truck", "bus", "bicycle", "motorcycle", "boat"]
 
-    def estimate_water_mask(self, frame: np.ndarray):
-        """Deteksi area air di ROI bawah. Return (level%, list_poligon).
-        Poligon: [[ [x,y], ... ], ...] dalam koordinat frame."""
+    def detect_objects(self, frame: np.ndarray):
+        """Deteksi objek nyata (mobil/orang/dll) via YOLO.
+        Return (list_boxes, obj_mask_full). obj_mask = area objek (untuk dikurangi dari air)."""
+        if self.model is None:
+            return [], None
         h, w = frame.shape[:2]
-        roi_y = int(h * 0.45)
+        try:
+            res = self.model.predict(
+                frame, imgsz=640, conf=self.object_conf,
+                classes=self.COCO_OBJECT_IDS, verbose=False,
+            )[0]
+        except Exception as e:
+            print(f"⚠️ YOLO predict gagal: {e}")
+            return [], None
+
+        boxes: List[Dict] = []
+        obj_mask = np.zeros((h, w), np.uint8)
+        if res is not None and res.boxes is not None:
+            for b in res.boxes:
+                xy = [float(v) for v in b.xyxy[0].tolist()]
+                conf = float(b.conf)
+                cid = int(b.cls)
+                name = str(res.names.get(cid, cid))
+                x1, y1, x2, y2 = (int(xy[0]), int(xy[1]), int(xy[2]), int(xy[3]))
+                boxes.append({
+                    "label": name,
+                    "confidence": round(conf, 3),
+                    "bbox": xy,
+                })
+                cv2.rectangle(obj_mask, (x1, y1), (x2, y2), 255, -1)
+        if boxes:
+            obj_mask = cv2.dilate(obj_mask, np.ones((11, 11), np.uint8))
+        return boxes, obj_mask
+
+    def analyze(self, frame: np.ndarray):
+        """Deteksi objek + air. Return (level%, poligon_air, boxes_objek)."""
+        boxes, obj_mask = self.detect_objects(frame)
+        level, polys = self.estimate_water_mask(frame, obj_mask)
+        return level, polys, boxes
+
+    def estimate_water_mask(self, frame: np.ndarray, obj_mask: np.ndarray = None):
+        """Deteksi area air di ROI bawah. Return (level%, list_poligon).
+        Poligon: [[ [x,y], ... ], ...] dalam koordinat frame.
+        obj_mask: area objek (full-frame) yang DIKELUARKAN dari air agar
+        mobil/orang tidak salah dianggap genangan."""
+        h, w = frame.shape[:2]
+        roi_y = int(h * 0.42)
         roi = frame[roi_y:h, :]
         if roi.size == 0:
             return 0.0, []
@@ -41,26 +91,38 @@ class FloodDetector:
         hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
         gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
 
-        # air kelabu/gelap
-        m1 = cv2.inRange(hsv, (0, 0, 20), (180, 90, 200))
-        # air keruh/coklat
-        m2 = cv2.inRange(hsv, (8, 60, 20), (45, 255, 180))
+        # Air kelabu/reflektif: saturasi rendah TAPI tak terlalu gelap
+        # (aspal malam yang gelap pekat sengaja dibuang lewat batas V bawah).
+        m1 = cv2.inRange(hsv, (0, 0, 55), (180, 55, 185))
+        # Air keruh/coklat (genangan berlumpur)
+        m2 = cv2.inRange(hsv, (5, 55, 50), (40, 255, 185))
         color = cv2.bitwise_or(m1, m2)
 
-        # permukaan air cenderung halus (edge rendah)
+        # Permukaan air sangat halus: ambang edge diperketat (aspal bertekstur
+        # / bergaris marka punya Laplacian lebih tinggi → ikut dibuang).
         lap = cv2.Laplacian(gray, cv2.CV_64F)
-        smooth = (np.abs(lap) < 14).astype(np.uint8) * 255
+        smooth = (np.abs(lap) < 9).astype(np.uint8) * 255
 
         mask = cv2.bitwise_and(color, smooth)
 
-        k = max(3, (w // 120) | 1)
+        k = max(5, (w // 90) | 1)
         kernel = np.ones((k, k), np.uint8)
         mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
 
+        # Buang area objek nyata (mobil/orang/dll) supaya tidak dianggap air.
+        if obj_mask is not None:
+            obj_roi = obj_mask[roi_y:h, :]
+            if obj_roi.shape[:2] == mask.shape[:2]:
+                mask = cv2.bitwise_and(mask, cv2.bitwise_not(obj_roi))
+                mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
+
         contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         roi_area = roi.shape[0] * roi.shape[1]
-        min_area = max(200, roi_area * 0.015)
+        min_area = max(400, roi_area * 0.03)
+        H_roi, W_roi = roi.shape[:2]
+        v_chan = hsv[:, :, 2]
+        s_chan = hsv[:, :, 1]
 
         water_px = 0
         polys = []
@@ -68,9 +130,25 @@ class FloodDetector:
             a = cv2.contourArea(cnt)
             if a < min_area:
                 continue
+
+            # Gate tambahan: cek statistik di DALAM kontur.
+            # Buang kontur yang terlalu gelap (aspal/bayangan) atau terlalu
+            # kecil & memanjang tipis (marka jalan).
+            cmask = np.zeros((H_roi, W_roi), np.uint8)
+            cv2.drawContours(cmask, [cnt], -1, 255, -1)
+            npx = cv2.countNonZero(cmask)
+            if npx < min_area:
+                continue
+            mean_v = cv2.mean(v_chan, cmask)[0]
+            if mean_v < 50:            # terlalu gelap → bukan genangan
+                continue
+            x, y, cw, ch = cv2.boundingRect(cnt)
+            if ch > 0 and (cw / float(ch)) > 6.0 and ch < H_roi * 0.15:
+                continue               # pita tipis memanjang → marka/garis
+
             water_px += a
             peri = cv2.arcLength(cnt, True)
-            ap = cv2.approxPolyDP(cnt, 0.012 * peri, True)
+            ap = cv2.approxPolyDP(cnt, 0.008 * peri, True)
             if len(ap) < 3:
                 continue
             poly = [[int(p[0][0]), int(p[0][1] + roi_y)] for p in ap]

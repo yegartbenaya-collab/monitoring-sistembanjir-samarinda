@@ -19,7 +19,11 @@ class CameraManager:
         self.cameras = []
         self.by_id = {}
         self.active_id = None
-        self.detector = FloodDetector(model_name=settings.YOLO_MODEL, use_yolo=settings.USE_YOLO)
+        self.detector = FloodDetector(
+            model_name=settings.YOLO_MODEL,
+            use_yolo=settings.USE_YOLO,
+            object_conf=settings.OBJECT_CONF,
+        )
 
         self._thread = None
         self._stop = threading.Event()
@@ -28,8 +32,11 @@ class CameraManager:
         self.latest_jpeg = None
         self.status = {}
         self._last_detect = 0.0
+        self._last_obj_detect = 0.0
         self._last_db = 0.0
         self._level_hist = deque(maxlen=6)
+        self._obj_mask = None      # cache mask objek (mobil/orang) untuk dikurangi dari air
+        self._objects = []         # cache daftar objek terakhir
 
         self._load_cameras()
 
@@ -96,6 +103,9 @@ class CameraManager:
         self.active_id = camera_id
         self._stop = threading.Event()
         self._level_hist.clear()
+        self._obj_mask = None
+        self._objects = []
+        self._last_obj_detect = 0.0
         self._thread = threading.Thread(target=self._run, args=(self.by_id[camera_id],), daemon=True)
         self._thread.start()
         print(f"🎥 Kamera aktif: {self.by_id[camera_id]['name']}")
@@ -112,14 +122,28 @@ class CameraManager:
             self.status = {}
 
     # ---------- helpers ----------
-    def _annotate(self, frame, polys, status, level):
+    def _annotate(self, frame, polys, objects, status, level):
         color = (0, 0, 255) if status == "BANJIR" else (0, 200, 255) if status == "SIAGA" else (40, 200, 40)
+
+        # 1) Gambar objek nyata (mobil/orang/dll) — kotak hijau thin + label.
+        #    Ini bukti AI tahu mana OBJEK (hijau) vs mana AIR (biru).
+        for ob in objects or []:
+            x1, y1, x2, y2 = [int(v) for v in ob["bbox"]]
+            cv2.rectangle(frame, (x1, y1), (x2, y2), (60, 230, 60), 2)
+            label = f'{ob["label"]} {ob["confidence"]:.2f}'
+            (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.45, 1)
+            cv2.rectangle(frame, (x1, y1 - th - 6), (x1 + tw + 4, y1), (60, 230, 60), -1)
+            cv2.putText(frame, label, (x1 + 2, y1 - 4),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 1)
+
+        # 2) Mask air semi-transparan (biru) menutupi HANYA area genangan.
         overlay = frame.copy()
         for poly in polys:
             pts = np.array(poly, np.int32).reshape(-1, 1, 2)
             cv2.fillPoly(overlay, [pts], (255, 120, 0))  # biru-oranye (BGR)
             cv2.polylines(frame, [pts], True, color, 2)
         cv2.addWeighted(overlay, 0.35, frame, 0.65, 0, frame)
+
         cv2.rectangle(frame, (8, 8), (250, 46), (0, 0, 0), -1)
         cv2.putText(frame, f"{status}  {level:.0f}%", (16, 36),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2)
@@ -130,14 +154,15 @@ class CameraManager:
         ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, settings.JPEG_QUALITY])
         return buf.tobytes() if ok else None
 
-    def _save_db(self, cam, level, status, conf):
+    def _save_db(self, cam, level, status, conf, objects=None):
         try:
             db = SessionLocal()
             try:
                 DatabaseService.create_detection(
                     db=db, camera_id=cam["id"],
                     flood_level=round(level, 2), status=status,
-                    confidence=round(conf, 3), objects_detected="[]",
+                    confidence=round(conf, 3),
+                    objects_detected=json.dumps(objects or []),
                 )
             finally:
                 db.close()
@@ -170,10 +195,21 @@ class CameraManager:
                 continue
 
             now = time.time()
+            small = None
+            if now - self._last_obj_detect >= settings.OBJECT_DETECT_INTERVAL or small is None:
+                # --- Deteksi OBJEK (YOLO) tiap ~2 dtk: mobil/orang/dll ---
+                small = cv2.resize(frame, (W, H))
+                boxes, obj_mask = self.detector.detect_objects(small)
+                self._obj_mask = obj_mask
+                self._objects = boxes
+                self._last_obj_detect = now
+
             if now - self._last_detect >= settings.DETECT_INTERVAL:
                 self._last_detect = now
-                small = cv2.resize(frame, (W, H))
-                level, polys = self.detector.estimate_water_mask(small)
+                if small is None:
+                    small = cv2.resize(frame, (W, H))
+                # Air dihitung dengan MENGELUARKAN area objek (self._obj_mask).
+                level, polys = self.detector.estimate_water_mask(small, self._obj_mask)
 
                 self._level_hist.append(level)
                 slevel = sum(self._level_hist) / len(self._level_hist)
@@ -191,15 +227,16 @@ class CameraManager:
                         "frame_w": W,
                         "frame_h": H,
                         "water_polygons": polys,
+                        "objects": self._objects,
                     }
-                    annotated = self._annotate(small.copy(), polys, status, slevel)
+                    annotated = self._annotate(small.copy(), polys, self._objects, status, slevel)
                     jpeg = self._encode(annotated)
                     if jpeg:
                         self.latest_jpeg = jpeg
 
                 if now - self._last_db >= settings.DB_INTERVAL:
                     self._last_db = now
-                    self._save_db(cam, slevel, status, 0.65)
+                    self._save_db(cam, slevel, status, 0.65, self._objects)
 
             dt = time.time() - loop_start
             time.sleep(max(0.0, (1.0 / 10.0) - dt))

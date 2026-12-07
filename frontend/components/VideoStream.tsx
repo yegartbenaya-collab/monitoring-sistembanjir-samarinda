@@ -91,6 +91,29 @@ export function VideoStream({ streamUrl, cameraName, status }: VideoStreamProps)
         ctx.stroke();
       }
     }
+
+    // Gambar kotak OBJEK nyata (mobil/orang/dll) — hijau, beda dari air (biru).
+    const objects = status?.objects || [];
+    if (objects.length > 0) {
+      ctx.font = "bold 12px ui-sans-serif, system-ui, sans-serif";
+      ctx.lineWidth = 2;
+      for (const ob of objects) {
+        if (!ob?.bbox || ob.bbox.length < 4) continue;
+        const x1 = ob.bbox[0];
+        const y1 = ob.bbox[1];
+        const bw = ob.bbox[2] - x1;
+        const bh = ob.bbox[3] - y1;
+        if (bw < 5 || bh < 5) continue;
+        ctx.strokeStyle = "rgba(74,222,128,0.95)";
+        ctx.strokeRect(x1, y1, bw, bh);
+        const label = `${ob.label} ${Number(ob.confidence).toFixed(2)}`;
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = "rgba(74,222,128,0.92)";
+        ctx.fillRect(x1, Math.max(0, y1 - 16), tw + 6, 16);
+        ctx.fillStyle = "#04130a";
+        ctx.fillText(label, x1 + 3, Math.max(11, y1 - 4));
+      }
+    }
   }, [status]);
 
   const statusText = status?.status || "MENGHUBUNGKAN";
@@ -159,6 +182,12 @@ export function VideoStream({ streamUrl, cameraName, status }: VideoStreamProps)
           Area air:{" "}
           <span className="text-slate-200 font-medium">
             {status?.water_polygons?.length || 0} region
+          </span>
+        </div>
+        <div>
+          Objek:{" "}
+          <span className="text-green-400 font-medium">
+            {status?.objects?.length || 0}
           </span>
         </div>
         <div>
